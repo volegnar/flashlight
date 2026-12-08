@@ -3,11 +3,9 @@ Flashlight app for Android 2.3 Gingerbread, using the old java APIs. No bloat, a
 
 ![icon](https://github.com/volegnar/flashlight/blob/main/app/src/main/res/drawable/icon.png?raw=true)
 
-# One activity, one button, one job
-
-Turn off and turn on - the app is simple as that
-- basic layout
-- under 50KB of app.
+# One Activity, One Widget
+- Version 1.1 comes with easy access widget with cool icons
+- Flashlight can still be controlled from app itself
 
 # How it works:
 
