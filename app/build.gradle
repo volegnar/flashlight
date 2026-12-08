@@ -8,8 +8,8 @@ android {
         applicationId "com.volegnar.flashlight"
         minSdkVersion 9
         targetSdkVersion 10
-        versionCode 1
-        versionName "1.0"
+        versionCode 110
+        versionName "1.1"
     }
     buildTypes {
         release {
