@@ -1,9 +1,11 @@
 package com.volegnar.flashlight;
 
 import android.app.Activity;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
 import android.os.Bundle;
-import android.hardware.Camera;
-import android.hardware.Camera.Parameters;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.view.View;
@@ -12,9 +14,15 @@ import android.view.Gravity;
 
 public class MainActivity extends Activity {
 
-    private Camera camera;
-    private boolean isOn = false;
     private Button button;
+
+    private final BroadcastReceiver stateReceiver = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            boolean on = intent.getBooleanExtra(FlashlightService.EXTRA_ON, false);
+            setButtonText(on);
+        }
+    };
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
@@ -26,74 +34,49 @@ public class MainActivity extends Activity {
         layout.setBackgroundColor(Color.BLACK);
 
         button = new Button(this);
-        button.setText("TURN ON");
         button.setTextSize(24);
 
         layout.addView(button,
-            new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                120
-            )
-        );
+                       new LinearLayout.LayoutParams(
+                           LinearLayout.LayoutParams.MATCH_PARENT,
+                           120
+                       )
+                       );
 
         setContentView(layout);
 
         button.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                if (isOn) {
-                    turnOff();
-                } else {
-                    turnOn();
+                @Override
+                public void onClick(View v) {
+                    Intent intent = new Intent(MainActivity.this, FlashlightService.class);
+                    intent.setAction(FlashlightService.ACTION_TOGGLE);
+                    startService(intent);
                 }
-            }
-        });
+            });
     }
 
-    private void turnOn() {
-        try {
-            camera = Camera.open();
-
-            Parameters params = camera.getParameters();
-            params.setFlashMode(Parameters.FLASH_MODE_TORCH);
-            camera.setParameters(params);
-            camera.startPreview();
-
-            isOn = true;
-            button.setText("TURN OFF");
-
-        } catch (Exception e) {
-            turnOff();
-        }
-    }
-
-    private void turnOff() {
-        try {
-            if (camera != null) {
-                camera.stopPreview();
-                camera.release();
-                camera = null;
-            }
-        } catch (Exception e) {
-            camera = null;
-        }
-
-        isOn = false;
-
+    private void setButtonText(boolean on) {
         if (button != null) {
-            button.setText("TURN ON");
+            button.setText(on ? "TURN OFF" : "TURN ON");
         }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        setButtonText(FlashlightService.isFlashlightOn());
+        IntentFilter filter = new IntentFilter(FlashlightService.ACTION_STATE_CHANGED);
+        registerReceiver(stateReceiver, filter);
     }
 
     @Override
     protected void onPause() {
+        // Deliberately NOT turning the light off here anymore.
+        // The service keeps it on through rotation, screen-off, etc.
+        try {
+            unregisterReceiver(stateReceiver);
+        } catch (Exception e) {
+        }
         super.onPause();
-        turnOff();
-    }
-
-    @Override
-    protected void onDestroy() {
-        turnOff();
-        super.onDestroy();
     }
 }
